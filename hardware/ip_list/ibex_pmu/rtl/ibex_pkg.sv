@@ -56,7 +56,8 @@ typedef enum logic [2:0] {
   PMC_WFP,
   PMC_WFO,
   PMC_RDS,
-  PMC_SNAP  
+  PMC_SNAP,
+  PMC_WFX_S
 } pmc_op_e;
 
 ////////////////////

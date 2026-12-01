@@ -29,6 +29,7 @@ module apmu_ibex_pmu_counter (
     // signals to/from ID/EX stage
     input   logic                   pmc_we_i,          // write enable
     input   logic [31:0]            pmc_wdata_i,       // data to write to counter
+    input   logic [31:0]            pmc_rs1_i,         // rs1, the wait mask of wfx.s
 
     output  logic [31:0]            pmc_rdata_o,       // requested data
     output  logic                   pmc_rdata_valid_o,
@@ -86,7 +87,7 @@ module apmu_ibex_pmu_counter (
                             pmc_fsm_ns      = FSM_RDS;
                         end
 
-                        PMC_WFP, PMC_WFO: begin
+                        PMC_WFP, PMC_WFO, PMC_WFX_S: begin
                             pmc_fsm_ns      = FSM_WFX;
                         end
 
@@ -111,7 +112,7 @@ module apmu_ibex_pmu_counter (
             end 
 
             FSM_WFX: begin
-                // Wait state for WFP/WFO. While waiting, it drives counter_op_o = pmc_op_i every cycle.
+                // Wait state for WFP/WFO/WFX_S. While waiting, it drives counter_op_o = pmc_op_i every cycle.
                 counter_op_o                = pmc_op_i;
                 if (counter_rvalid_i) begin
                     pmc_fsm_ns              = FSM_IDLE;
@@ -190,7 +191,8 @@ module apmu_ibex_pmu_counter (
     assign pmc_rdata_o          = counter_rdata_i;
 
     // output to counter interface
-    assign counter_addr_o       = adder_result_ex_i;
+    // wfx.s sends rs1 alone (rs2 goes out on wdata)
+    assign counter_addr_o       = (pmc_op_i == PMC_WFX_S) ? pmc_rs1_i : adder_result_ex_i;
     assign counter_wdata_o      = pmc_wdata_i;
     assign counter_we_o = pmc_we_i;
 

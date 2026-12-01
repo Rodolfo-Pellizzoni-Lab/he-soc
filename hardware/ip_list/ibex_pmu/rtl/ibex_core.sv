@@ -271,6 +271,7 @@ module ibex_pmu_core #(
   logic        pmc_we;  
   
   logic [31:0] pmc_wdata;
+  logic [31:0] pmc_rs1;
   
   // stall control
   logic        id_in_ready;
@@ -625,6 +626,7 @@ module ibex_pmu_core #(
       .pmc_op_o                     ( pmc_op                   ),
       .pmc_we_o                     ( pmc_we                   ), 
       .pmc_wdata_o                  ( pmc_wdata                ),
+      .pmc_rs1_o                    ( pmc_rs1                  ),
 
       // Interrupt Signals
       .csr_mstatus_mie_i            ( csr_mstatus_mie          ),
@@ -973,6 +975,7 @@ module ibex_pmu_core #(
         // signals to/from ID/EX stage
         .pmc_we_i           ( pmc_we              ),
         .pmc_wdata_i        ( pmc_wdata           ),
+        .pmc_rs1_i          ( pmc_rs1             ),
         .pmc_rdata_o        ( rf_wdata_pmc        ),
         .pmc_rdata_valid_o  ( rf_we_pmc           ),
         .pmc_req_i          ( pmc_req             ),

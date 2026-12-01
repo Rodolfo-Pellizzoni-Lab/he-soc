@@ -400,6 +400,13 @@ module pmu_top import pmu_pkg::*; #(
 
     counter_t [NUM_COUNTER-1:0] snapshot_q;
 
+    // wfx.s: rs1 on the address, rs2 on wdata. Per counter {rs1, rs2}:
+    // 00 ignore, 01 snapshot only, 10 wait for overflow, 11 wait for pending
+    logic [NUM_COUNTER-1:0] wfx_wait;
+    logic [NUM_COUNTER-1:0] wfx_sel;
+    logic [NUM_COUNTER-1:0] wfx_wake;
+    logic                   wfx_fire;
+
     genvar i;
 
     // ************************************************************************
@@ -619,9 +626,24 @@ module pmu_top import pmu_pkg::*; #(
                 for (integer j=0; j<NUM_COUNTER; j=j+1) 
                     if(core_counter_addr[j]) // Matched on bitmask
                         snapshot_q[j].counter <= counter_q[j].counter;
+            end else if (wfx_fire) begin
+                // wfx.s: every counter named in rs1 or rs2, in the wake cycle
+                for (integer j=0; j<NUM_COUNTER; j=j+1)
+                    if (wfx_wait[j] || wfx_sel[j])
+                        snapshot_q[j].counter <= counter_q[j].counter;
             end
         end
     end
+
+    // ************************************************************************
+    // wfx.s wake
+    // ************************************************************************
+    assign wfx_wait      = core_counter_addr[NUM_COUNTER-1:0];
+    assign wfx_sel       = core_counter_wdata[NUM_COUNTER-1:0];
+    assign wfx_wake      = wfx_wait & ((wfx_sel & pending) | (~wfx_sel & overflow));
+    // Nothing to wait on: wakes at once (snapshot only, returns 0).
+    assign wfx_fire      = (core_counter_op == apmu_ibex_pkg::PMC_WFX_S) &&
+                           ((|wfx_wake) || ~(|wfx_wait));
 
     // ************************************************************************
     // Counter Interface Output Logic
@@ -676,6 +698,12 @@ module pmu_top import pmu_pkg::*; #(
             apmu_ibex_pkg::PMC_SNAP: begin
                 core_counter_rvalid_d = 1'b1;
             end
+
+            // Returns the counters that woke the core.
+            apmu_ibex_pkg::PMC_WFX_S: begin
+                core_counter_rdata_d    = data_t'(wfx_wake);
+                core_counter_rvalid_d   = wfx_fire;
+            end
             default: ;
         endcase
     end
@@ -707,6 +735,10 @@ module pmu_top import pmu_pkg::*; #(
             if ((core_counter_op == apmu_ibex_pkg::PMC_WFP && core_counter_addr[i]) ||
                 (core_counter_addr == addr_t'(i) && core_counter_op == apmu_ibex_pkg::PMC_REQ && core_counter_we)) begin
                 per_counter_op[i]   = core_counter_op;
+            end
+            // wfx.s clears the Pending bit of the counters it waits on for pending.
+            if (core_counter_op == apmu_ibex_pkg::PMC_WFX_S && wfx_wait[i] && wfx_sel[i]) begin
+                per_counter_op[i]   = apmu_ibex_pkg::PMC_WFX_S;
             end
         end
 
