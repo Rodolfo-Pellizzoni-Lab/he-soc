@@ -32,7 +32,7 @@ The test depends on pmu_defines.h and pmu_hw_desc.h, which can be found in the i
 #define CORE0_GO_FLAG     (DSPM_BASE_ADDR + 0x14UL)   // 1 = period off, live events running
 #define RESTART_FLAG      (DSPM_BASE_ADDR + 0x18UL)   // 1 = Core 0 stalled the Ibex: this boot is the restart
 #define RESULT_ADDR(r)    (DSPM_BASE_ADDR + 0x100UL + 4 * (r))
-#define FW_DATA_ADDR      (DSPM_BASE_ADDR + 0x200UL)  // pmu_firmware/linker.ld
+#define FW_DATA_ADDR      (DSPM_BASE_ADDR + 0x200UL)  // common_pmu/linker.ld
 
 // Test values (must match pmu_firmware/main.c)
 #define CNT0_VAL       0x01234567

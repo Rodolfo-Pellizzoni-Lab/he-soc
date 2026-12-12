@@ -18,48 +18,85 @@
 //
 // cnt_rd and cnt_rds return bits 30:0. An index >= NUM_COUNTER reads 0 and writes nothing.
 // The snapshot registers are only reachable by the Ibex and are cleared on reset.
+//
+// clang with -march=..._xapmu uses the __builtin_riscv_apmu_* builtins; other compilers use .insn asm.
+// Define PMU_NO_BUILTINS to force the .insn path.
 #ifndef PMU_HW_DESC_H
 #define PMU_HW_DESC_H
 #include <stdint.h>
 
+#if defined(__clang__) && defined(__riscv_xapmu) && !defined(PMU_NO_BUILTINS)
+#define PMU_USE_BUILTINS 1
+#else
+#define PMU_USE_BUILTINS 0
+#endif
+
 static inline uint32_t cnt_rd(uint32_t idx) {
+#if PMU_USE_BUILTINS
+  return __builtin_riscv_apmu_cnt_rd(idx);
+#else
   uint32_t v;
   __asm__ volatile(".insn r 0x07, 0, 0, %0, %1, x0" : "=r"(v) : "r"(idx));
   return v;
+#endif
 }
 
 static inline void cnt_wr(uint32_t idx, uint32_t value) {
+#if PMU_USE_BUILTINS
+  __builtin_riscv_apmu_cnt_wr(idx, value);
+#else
   __asm__ volatile(".insn s 0x07, 1, %1, 0(%0)" : : "r"(idx), "r"(value) : "memory");
+#endif
 }
 
 static inline uint32_t cnt_rds(uint32_t idx) {
+#if PMU_USE_BUILTINS
+  return __builtin_riscv_apmu_cnt_rds(idx);
+#else
   uint32_t v;
   __asm__ volatile(".insn r 0x07, 0, 1, %0, %1, x0" : "=r"(v) : "r"(idx));
   return v;
+#endif
 }
 
 static inline void cnt_snap(uint32_t mask) {
+#if PMU_USE_BUILTINS
+  __builtin_riscv_apmu_cnt_snap(mask);
+#else
   __asm__ volatile(".insn r 0x07, 3, 0, x0, %0, x0" : : "r"(mask) : "memory");
+#endif
 }
 
 static inline uint32_t cnt_wfp(uint32_t mask) {
+#if PMU_USE_BUILTINS
+  return __builtin_riscv_apmu_wfp(mask);
+#else
   uint32_t woke;
   __asm__ volatile(".insn r 0x07, 2, 0, %0, %1, x0" : "=r"(woke) : "r"(mask));
   return woke;
+#endif
 }
 
 static inline uint32_t cnt_wfo(uint32_t mask) {
+#if PMU_USE_BUILTINS
+  return __builtin_riscv_apmu_wfo(mask);
+#else
   uint32_t woke;
   __asm__ volatile(".insn r 0x07, 2, 1, %0, %1, x0" : "=r"(woke) : "r"(mask));
   return woke;
+#endif
 }
 
 static inline uint32_t cnt_wfx_s(uint32_t pend_mask, uint32_t ovf_mask, uint32_t snap_mask) {
   uint32_t wait = pend_mask | ovf_mask;
   uint32_t sel  = pend_mask | (snap_mask & ~ovf_mask);
+#if PMU_USE_BUILTINS
+  return __builtin_riscv_apmu_wfx_s(wait, sel);
+#else
   uint32_t woke;
   __asm__ volatile(".insn r 0x07, 2, 2, %0, %1, %2" : "=r"(woke) : "r"(wait), "r"(sel) : "memory");
   return woke;
+#endif
 }
 
 #endif
