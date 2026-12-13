@@ -19,7 +19,7 @@ The test depends on pmu_defines.h and pmu_hw_desc.h, which can be found in the i
 // DSPM mailbox (must match pmu_firmware/main.c)
 #define IBEX_STAGE_FLAG   (DSPM_BASE_ADDR + 0x10UL)   // 1 = checks done
 #define RESULT_ADDR(r)    (DSPM_BASE_ADDR + 0x100UL + 4 * (r))
-#define FW_DATA_ADDR      (DSPM_BASE_ADDR + 0x200UL)  // pmu_firmware/linker.ld
+#define FW_DATA_ADDR      (DSPM_BASE_ADDR + 0x200UL)  // common_pmu/linker.ld
 
 // Test values (must match pmu_firmware/main.c)
 #define CNT0_VAL_OLD   0x01234567

@@ -160,7 +160,13 @@ module pmu_counter import pmu_pkg::*; #(
 
         unique case (core_counter_op_i) 
             // If the core has no pending request then serve requests from other modules.
-            apmu_ibex_pkg::PMC_IDLE, apmu_ibex_pkg::PMC_WFP: begin            
+            apmu_ibex_pkg::PMC_IDLE, apmu_ibex_pkg::PMC_WFP, apmu_ibex_pkg::PMC_WFX_S: begin
+                // wfx.s clears the pending bit first: an update in the same cycle sets it again,
+                // as the snapshot does not hold that update.
+                if ((core_counter_op_i == apmu_ibex_pkg::PMC_WFX_S) && pending_i) begin
+                    pending_o       = 1'b0;
+                    axi_reg_load_o  = {XLEN_STRB{1'b1}};
+                end
                 // // Check if an AXI4-Lite write happening to the counter in the current clock cycle.
                 // // If yes then do not update the counter on a MemGuard reset or counter increment.
                 // // The output of the axi_lite_regs is fed back as input.

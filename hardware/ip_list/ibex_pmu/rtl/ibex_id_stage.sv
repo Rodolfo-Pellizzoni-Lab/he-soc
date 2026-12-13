@@ -132,6 +132,7 @@ module apmu_ibex_id_stage #(
     output  logic                     pmc_we_o,
     
     output  logic [31:0]              pmc_wdata_o,
+    output  logic [31:0]              pmc_rs1_o,
 
     // Interrupt signals
     input  logic                      csr_mstatus_mie_i,
@@ -642,7 +643,8 @@ module apmu_ibex_id_stage #(
       .stall_pmu_i                    ( stall_pmu_i             ),
       .stall_pmc_wfx_i                ( stall_pmc &&
                                         ((pmc_op == PMC_WFP) ||
-                                         (pmc_op == PMC_WFO))   ),
+                                         (pmc_op == PMC_WFO) ||
+                                         (pmc_op == PMC_WFX_S)) ),
 
       // Performance Counters
       .perf_jump_o                    ( perf_jump_o             ),
@@ -685,6 +687,7 @@ module apmu_ibex_id_stage #(
     assign pmc_op_o     = pmc_op;
     assign pmc_we_o     = pmc_we;
     assign pmc_wdata_o  = rf_rdata_b_fwd;
+    assign pmc_rs1_o    = rf_rdata_a_fwd;
   end else begin
     assign pmc_req      = 1'b0;
     assign pmc_we       = 1'b0;
@@ -694,6 +697,7 @@ module apmu_ibex_id_stage #(
     assign pmc_op_o     = PMC_IDLE;     
     assign pmc_we_o     = 1'b0;
     assign pmc_wdata_o  = 1'b0;
+    assign pmc_rs1_o    = '0;
   end  
 
   ////////////////////////

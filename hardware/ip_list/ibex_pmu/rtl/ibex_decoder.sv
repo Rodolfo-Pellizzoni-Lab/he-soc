@@ -374,6 +374,10 @@ module apmu_ibex_decoder #(
                 7'b000_0001: begin
                   counter_op_o  = PMC_WFO;
                 end
+                // wfx.s: per counter {rs1, rs2} = 00 ignore, 01 snapshot, 10 wait overflow, 11 wait pending
+                7'b000_0010: begin
+                  counter_op_o  = PMC_WFX_S;
+                end
                 default: illegal_insn = 1'b1;
               endcase
             end
